@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Feature Location Guide</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-900 mb-6">📍 Where to Find the PDF Settings</h1>
+        
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Step 1: Go to the Main Dashboard</h2>
+            <div class="bg-gray-100 p-4 rounded border-2 border-blue-300">
+                <p class="text-center text-lg">🌐 Open: <code class="bg-blue-100 px-2 py-1 rounded">http://localhost:3000</code></p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Step 2: Login or Register</h2>
+            <div class="flex space-x-4">
+                <div class="flex-1 bg-green-50 p-4 rounded border-2 border-green-300">
+                    <p class="text-center">👤 Login with existing account</p>
+                </div>
+                <div class="flex-1 bg-blue-50 p-4 rounded border-2 border-blue-300">
+                    <p class="text-center">📝 Register new account</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Step 3: View a Form</h2>
+            <div class="bg-yellow-50 p-4 rounded border-2 border-yellow-300">
+                <p class="mb-2">📋 On the dashboard, find a form card and click the <span class="bg-green-600 text-white px-2 py-1 rounded text-sm">View</span> button</p>
+                <div class="bg-white p-3 rounded border">
+                    <div class="flex justify-between items-center">
+                        <span>Form Title</span>
+                        <div class="space-x-2">
+                            <button class="bg-green-600 text-white px-3 py-1 rounded text-sm">View</button>
+                            <button class="bg-blue-600 text-white px-3 py-1 rounded text-sm">Submissions</button>
+                            <button class="bg-red-600 text-white px-3 py-1 rounded text-sm">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Step 4: LOOK FOR THE TABS! ⭐</h2>
+            <div class="bg-red-50 p-4 rounded border-2 border-red-300">
+                <p class="text-center mb-3">🎯 This is what you should see after clicking "View":</p>
+                
+                <!-- Simulated Tab Interface -->
+                <div class="bg-white rounded border">
+                    <div class="border-b">
+                        <div class="flex">
+                            <button class="px-4 py-2 border-b-2 border-blue-500 text-blue-600">
+                                <i class="fas fa-wpforms mr-2"></i>Form
+                            </button>
+                            <button class="px-4 py-2 border-b-2 border-transparent text-gray-500">
+                                <i class="fas fa-chart-bar mr-2"></i>Submissions
+                            </button>
+                            <button class="px-4 py-2 border-b-2 border-red-500 text-red-600 animate-pulse">
+                                <i class="fas fa-file-pdf mr-2"></i>PDF Settings ← CLICK HERE!
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <p class="text-gray-600">📄 PDF Template Settings content appears here...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Step 5: Configure PDF Settings</h2>
+            <div class="bg-green-50 p-4 rounded border-2 border-green-300">
+                <p class="mb-3">✅ After clicking "PDF Settings" tab, you'll see:</p>
+                <ul class="space-y-2">
+                    <li>📤 PDF upload area (drag & drop)</li>
+                    <li>🔗 Field mapping interface</li>
+                    <li>💾 Save mappings button</li>
+                    <li>🎯 Auto-mapping feature</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="bg-red-100 border-2 border-red-300 rounded-lg p-6">
+            <h2 class="text-xl font-semibold text-red-800 mb-3">🚨 TROUBLESHOOTING</h2>
+            <div class="space-y-3">
+                <div class="flex items-start">
+                    <span class="text-red-600 mr-2">❌</span>
+                    <div>
+                        <strong>Don't see the PDF tab?</strong>
+                        <p class="text-sm">Make sure you're logged in! The PDF tab only appears for authenticated users.</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <span class="text-red-600 mr-2">❌</span>
+                    <div>
+                        <strong>Still not visible?</strong>
+                        <p class="text-sm">Try refreshing the page (Ctrl+F5) or clearing browser cache.</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <span class="text-red-600 mr-2">❌</span>
+                    <div>
+                        <strong>No forms to view?</strong>
+                        <p class="text-sm">Click "Create Form" on the main dashboard first.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 text-center">
+            <a href="http://localhost:3000" target="_blank" class="bg-blue-600 text-white px-6 py-3 rounded-lg text-lg font-semibold hover:bg-blue-700 inline-block">
+                🚀 Open Form Builder Now
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Add some interactivity
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('PDF Feature Guide loaded');
+            console.log('Follow the steps above to find the PDF Settings tab!');
+        });
+    </script>
+</body>
+</html>

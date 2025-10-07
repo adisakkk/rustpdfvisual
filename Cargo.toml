@@ -1,0 +1,27 @@
+[package]
+name = "form-builder-saas"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tokio = { version = "1.0", features = ["full"] }
+axum = "0.7"
+tower = "0.4"
+tower-http = { version = "0.5", features = ["fs", "cors"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "chrono", "uuid"] }
+uuid = { version = "1.0", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1.0"
+clap = { version = "4.0", features = ["derive"] }
+jsonwebtoken = "9.0"
+bcrypt = "0.15"
+once_cell = "1.19"
+# PDF processing dependencies
+pdf = "0.8"
+pdf-extract = "0.7"
+printpdf = "0.7"
+base64 = "0.22"
+multipart = "0.18"
+tempfile = "3.8"

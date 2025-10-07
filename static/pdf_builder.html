@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Form Builder - FormBuilder SaaS</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .draggable {
+            cursor: move;
+            transition: all 0.3s ease;
+        }
+        .draggable:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+        .drop-zone {
+            min-height: 100px;
+            border: 2px dashed #cbd5e0;
+            transition: all 0.3s ease;
+        }
+        .drop-zone.drag-over {
+            border-color: #4299e1;
+            background-color: #ebf8ff;
+        }
+        .form-field {
+            transition: all 0.2s ease;
+        }
+        .form-field:hover {
+            border-color: #4299e1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .field-selected {
+            border-color: #4299e1 !important;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2);
+        }
+        .pdf-preview {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            min-height: 600px;
+        }
+        .field-mapping-line {
+            stroke: #4299e1;
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 5,5;
+            animation: dash 20s linear infinite;
+        }
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -100;
+            }
+        }
+        .tab-active {
+            border-bottom: 2px solid #4299e1;
+            color: #4299e1;
+        }
+        .pdf-field {
+            background: #fef5e7;
+            border: 1px solid #f9e79f;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .upload-area {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .pdf-canvas-container {
+            position: relative;
+            display: inline-block;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+            overflow: auto;
+            max-height: 700px;
+        }
+        .pdf-field-overlay {
+            position: absolute;
+            border: 2px solid #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            cursor: move;
+            min-width: 60px;
+            min-height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e40af;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+        .pdf-field-overlay:hover {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: #1e40af;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .pdf-field-overlay.dragging {
+            opacity: 0.7;
+            z-index: 20;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+        }
+        .resize-handle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #3b82f6;
+            border: 1px solid white;
+            border-radius: 50%;
+        }
+        .resize-handle.se {
+            bottom: -4px;
+            right: -4px;
+            cursor: se-resize;
+        }
+        .field-palette-item {
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+        .field-palette-item:active {
+            cursor: grabbing;
+        }
+        .drop-highlight {
+            background: rgba(34, 197, 94, 0.1) !important;
+            border-color: #22c55e !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-wpforms text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-900">PDF Form Builder</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="saveForm()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                        <i class="fas fa-save mr-2"></i>Save Form
+                    </button>
+                    <button onclick="previewForm()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                        <i class="fas fa-eye mr-2"></i>Preview
+                    </button>
+                    <span class="text-gray-700 text-sm">Welcome, User</span>
+                    <a href="/" class="text-gray-700 hover:text-red-600 px-3 py-2 rounded-md text-sm font-medium">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div class="px-4 py-6 sm:px-0">
+            <!-- Form Header -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Form Title</label>
+                        <input type="text" id="form-title" placeholder="Enter form title..." 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Form Description</label>
+                        <input type="text" id="form-description" placeholder="Enter form description..." 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="bg-white rounded-lg shadow-lg mb-6">
+                <div class="border-b border-gray-200">
+                    <nav class="-mb-px flex">
+                        <button onclick="switchTab('build')" id="build-tab" class="tab-button px-6 py-3 border-b-2 font-medium text-sm tab-active">
+                            <i class="fas fa-hammer mr-2"></i>Build Form
+                        </button>
+                        <button onclick="switchTab('pdf')" id="pdf-tab" class="tab-button px-6 py-3 border-b-2 font-medium text-sm text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-file-pdf mr-2"></i>PDF Template
+                        </button>
+                        <button onclick="switchTab('mapping')" id="mapping-tab" class="tab-button px-6 py-3 border-b-2 font-medium text-sm text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-link mr-2"></i>Field Mapping
+                        </button>
+                        <button onclick="switchTab('visual')" id="visual-tab" class="tab-button px-6 py-3 border-b-2 font-medium text-sm text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-mouse-pointer mr-2"></i>Visual Mapping
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Build Form Tab -->
+            <div id="build-content" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <!-- Field Palette -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg shadow-lg p-4">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                <i class="fas fa-palette mr-2"></i>Add Fields
+                            </h3>
+                            <div class="space-y-2">
+                                <div class="draggable bg-blue-50 border border-blue-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="text">
+                                    <i class="fas fa-font text-blue-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Text Input</p>
+                                </div>
+                                <div class="draggable bg-green-50 border border-green-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="email">
+                                    <i class="fas fa-envelope text-green-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Email</p>
+                                </div>
+                                <div class="draggable bg-purple-50 border border-purple-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="textarea">
+                                    <i class="fas fa-align-left text-purple-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Textarea</p>
+                                </div>
+                                <div class="draggable bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="select">
+                                    <i class="fas fa-chevron-down text-yellow-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Dropdown</p>
+                                </div>
+                                <div class="draggable bg-red-50 border border-red-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="radio">
+                                    <i class="fas fa-dot-circle text-red-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Radio Button</p>
+                                </div>
+                                <div class="draggable bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="checkbox">
+                                    <i class="fas fa-check-square text-indigo-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Checkbox</p>
+                                </div>
+                                <div class="draggable bg-gray-50 border border-gray-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="number">
+                                    <i class="fas fa-hashtag text-gray-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Number</p>
+                                </div>
+                                <div class="draggable bg-pink-50 border border-pink-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-type="date">
+                                    <i class="fas fa-calendar text-pink-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Date</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Builder Area -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg shadow-lg p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                <i class="fas fa-wpforms mr-2"></i>Form Preview
+                            </h3>
+                            <div id="form-builder" class="drop-zone rounded-lg p-4 bg-gray-50">
+                                <div id="form-fields" class="space-y-4">
+                                    <!-- Form fields will be added here -->
+                                    <div class="text-center text-gray-400 py-8" id="empty-state">
+                                        <i class="fas fa-hand-pointer text-4xl mb-3"></i>
+                                        <p>Drag fields here to start building your form</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Field Properties -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg shadow-lg p-4">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                <i class="fas fa-cog mr-2"></i>Field Properties
+                            </h3>
+                            <div id="field-properties" class="text-gray-500 text-sm">
+                                <p>Select a field to edit its properties</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PDF Template Tab -->
+            <div id="pdf-content" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- PDF Upload -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-upload mr-2"></i>Upload PDF Template
+                        </h3>
+                        <div id="pdf-upload-area" class="upload-area rounded-lg p-8 text-center text-white cursor-pointer hover:opacity-90 transition-opacity">
+                            <i class="fas fa-cloud-upload-alt text-5xl mb-4"></i>
+                            <p class="text-lg font-medium mb-2">Drag & Drop PDF Here</p>
+                            <p class="text-sm opacity-90 mb-4">or click to browse files</p>
+                            <input type="file" id="pdf-input" accept=".pdf" class="hidden">
+                            <button onclick="document.getElementById('pdf-input').click()" 
+                                    class="bg-white text-purple-600 px-4 py-2 rounded-md font-medium hover:bg-gray-100">
+                                Select PDF File
+                            </button>
+                        </div>
+                        <div id="pdf-info" class="mt-4 hidden">
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium text-green-800">PDF Template Loaded</h4>
+                                        <p class="text-sm text-green-600" id="pdf-filename"></p>
+                                    </div>
+                                    <button onclick="removePdf()" class="text-red-600 hover:text-red-800">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PDF Preview -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-eye mr-2"></i>PDF Preview
+                        </h3>
+                        <div id="pdf-preview" class="pdf-preview rounded-lg p-4 flex items-center justify-center">
+                            <div class="text-center text-gray-400">
+                                <i class="fas fa-file-pdf text-6xl mb-3"></i>
+                                <p>PDF preview will appear here</p>
+                                <p class="text-sm">Upload a PDF template to see preview</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Field Mapping Tab -->
+            <div id="visual-content" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <!-- Form Fields Palette -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg shadow-lg p-4">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                                <i class="fas fa-layer-group mr-2"></i>Drag Form Fields
+                            </h3>
+                            <div class="space-y-2">
+                                <div class="field-palette-item bg-blue-50 border border-blue-200 rounded-lg p-3 text-center" 
+                                     draggable="true" data-field-id="">
+                                    <i class="fas fa-font text-blue-600 mb-1"></i>
+                                    <p class="text-sm font-medium">Drag fields here</p>
+                                </div>
+                                <div id="visual-field-palette" class="space-y-2">
+                                    <p class="text-gray-500 text-sm">Build form first to see fields</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 p-3 bg-yellow-50 rounded-lg">
+                                <h4 class="font-medium text-yellow-800 mb-2">Instructions:</h4>
+                                <ul class="text-xs text-yellow-700 space-y-1">
+                                    <li>• Drag form fields to PDF</li>
+                                    <li>• Position them exactly</li>
+                                    <li>• Resize to fit areas</li>
+                                    <li>• Click to select & edit</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PDF Canvas Area -->
+                    <div class="lg:col-span-3">
+                        <div class="bg-white rounded-lg shadow-lg p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">
+                                    <i class="fas fa-drafting-compass mr-2"></i>PDF Canvas - Drag & Drop Fields
+                                </h3>
+                                <div class="flex space-x-2">
+                                    <button onclick="clearVisualMappings()" class="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700">
+                                        <i class="fas fa-trash mr-1"></i>Clear All
+                                    </button>
+                                    <button onclick="saveVisualMappings()" class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">
+                                        <i class="fas fa-save mr-1"></i>Save Positions
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="pdf-canvas-container" class="pdf-canvas-container">
+                                <div class="text-center text-gray-400 py-16">
+                                    <i class="fas fa-file-pdf text-6xl mb-3"></i>
+                                    <p class="text-lg">Upload a PDF template to start visual mapping</p>
+                                    <p class="text-sm">Then drag form fields onto the PDF to position them</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Field Mapping Tab -->
+            <div id="mapping-content" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Form Fields -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-list mr-2"></i>Form Fields
+                        </h3>
+                        <div id="mapping-form-fields" class="space-y-3">
+                            <p class="text-gray-500 text-sm">Build your form first to see fields here</p>
+                        </div>
+                    </div>
+
+                    <!-- PDF Fields -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-file-pdf mr-2"></i>PDF Fields
+                        </h3>
+                        <div id="mapping-pdf-fields" class="space-y-3">
+                            <p class="text-gray-500 text-sm">Upload PDF template to see fields here</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mapping Actions -->
+                <div class="bg-white rounded-lg shadow-lg p-6 mt-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-semibold text-gray-900">
+                            <i class="fas fa-link mr-2"></i>Field Mapping Actions
+                        </h3>
+                        <div class="space-x-3">
+                            <button onclick="autoMapFields()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                                <i class="fas fa-magic mr-2"></i>Auto Map
+                            </button>
+                            <button onclick="saveMappings()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">
+                                <i class="fas fa-save mr-2"></i>Save Mappings
+                            </button>
+                        </div>
+                    </div>
+                    <div id="mapping-visualization" class="mt-4">
+                        <!-- Mapping visualization will appear here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Field Edit Modal -->
+    <div id="field-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 class="text-lg font-semibold mb-4">Edit Field Properties</h3>
+            <div id="modal-content" class="space-y-4">
+                <!-- Modal content will be dynamically generated -->
+            </div>
+            <div class="flex justify-end space-x-3 mt-6">
+                <button onclick="closeFieldModal()" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="saveFieldProperties()" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let formFields = [];
+        let selectedField = null;
+        let pdfTemplate = null;
+        let fieldMappings = {};
+        let fieldIdCounter = 0;
+        let visualFieldPositions = {};
+        let currentDraggingField = null;
+        let currentDraggingOverlay = null;
+        let selectedOverlay = null;
+
+        // Initialize drag and drop
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDragAndDrop();
+            initializePdfUpload();
+        });
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab-button').forEach(tab => {
+                tab.classList.remove('tab-active');
+                tab.classList.add('text-gray-500');
+            });
+            
+            // Show selected content
+            document.getElementById(`${tabName}-content`).classList.remove('hidden');
+            
+            // Add active class to selected tab
+            const activeTab = document.getElementById(`${tabName}-tab`);
+            activeTab.classList.add('tab-active');
+            activeTab.classList.remove('text-gray-500');
+            
+            // Update mapping fields when switching to mapping tab
+            if (tabName === 'mapping') {
+                updateMappingFields();
+            }
+            
+            // Update visual field palette when switching to visual tab
+            if (tabName === 'visual') {
+                updateVisualFieldPalette();
+                updatePdfCanvas();
+            }
+        }
+
+        // Drag and Drop functionality
+        function initializeDragAndDrop() {
+            const draggables = document.querySelectorAll('.draggable');
+            const dropZone = document.getElementById('form-builder');
+
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('fieldType', e.target.dataset.fieldType);
+                    e.target.classList.add('dragging');
+                });
+
+                draggable.addEventListener('dragend', (e) => {
+                    e.target.classList.remove('dragging');
+                });
+            });
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                
+                const fieldType = e.dataTransfer.getData('fieldType');
+                addFormField(fieldType);
+            });
+        }
+
+        // Add form field
+        function addFormField(type) {
+            const fieldId = `field_${fieldIdCounter++}`;
+            const field = {
+                id: fieldId,
+                type: type,
+                label: getDefaultLabel(type),
+                required: false,
+                placeholder: '',
+                options: type === 'select' || type === 'radio' || type === 'checkbox' ? ['Option 1', 'Option 2'] : []
+            };
+            
+            formFields.push(field);
+            renderFormField(field);
+            updateEmptyState();
+        }
+
+        // Get default label for field type
+        function getDefaultLabel(type) {
+            const labels = {
+                text: 'Text Input',
+                email: 'Email Address',
+                textarea: 'Comments',
+                select: 'Select Option',
+                radio: 'Choose One',
+                checkbox: 'Select Options',
+                number: 'Number',
+                date: 'Date'
+            };
+            return labels[type] || 'Field';
+        }
+
+        // Render form field
+        function renderFormField(field) {
+            const fieldHtml = createFieldHtml(field);
+            const formFieldsContainer = document.getElementById('form-fields');
+            
+            // Remove empty state if this is the first field
+            if (formFields.length === 1) {
+                formFieldsContainer.innerHTML = '';
+            }
+            
+            const fieldElement = document.createElement('div');
+            fieldElement.className = 'form-field bg-white border border-gray-200 rounded-lg p-4 cursor-move';
+            fieldElement.dataset.fieldId = field.id;
+            fieldElement.innerHTML = fieldHtml;
+            
+            // Add event listeners
+            fieldElement.addEventListener('click', () => selectField(field.id));
+            fieldElement.addEventListener('mouseenter', () => showFieldActions(field.id));
+            fieldElement.addEventListener('mouseleave', () => hideFieldActions(field.id));
+            
+            formFieldsContainer.appendChild(fieldElement);
+        }
+
+        // Create field HTML
+        function createFieldHtml(field) {
+            const requiredHtml = field.required ? '<span class="text-red-500">*</span>' : '';
+            
+            let inputHtml = '';
+            switch(field.type) {
+                case 'text':
+                case 'email':
+                case 'number':
+                    inputHtml = `<input type="${field.type}" placeholder="${field.placeholder}" class="w-full px-3 py-2 border border-gray-300 rounded-md">`;
+                    break;
+                case 'textarea':
+                    inputHtml = `<textarea placeholder="${field.placeholder}" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md"></textarea>`;
+                    break;
+                case 'select':
+                    inputHtml = `<select class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                        <option value="">Select an option</option>
+                        ${field.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>`;
+                    break;
+                case 'radio':
+                    inputHtml = field.options.map(opt => `
+                        <label class="flex items-center mr-4">
+                            <input type="radio" name="${field.id}" value="${opt}" class="mr-2">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('');
+                    break;
+                case 'checkbox':
+                    inputHtml = field.options.map(opt => `
+                        <label class="flex items-center mr-4">
+                            <input type="checkbox" value="${opt}" class="mr-2">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('');
+                    break;
+                case 'date':
+                    inputHtml = `<input type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md">`;
+                    break;
+            }
+            
+            return `
+                <div class="flex justify-between items-start mb-2">
+                    <label class="block text-sm font-medium text-gray-700">
+                        ${field.label} ${requiredHtml}
+                    </label>
+                    <div class="flex space-x-2 opacity-0 hover:opacity-100 transition-opacity" id="actions-${field.id}">
+                        <button onclick="editField('${field.id}')" class="text-blue-600 hover:text-blue-800">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="duplicateField('${field.id}')" class="text-green-600 hover:text-green-800">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <button onclick="deleteField('${field.id}')" class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                ${inputHtml}
+            `;
+        }
+
+        // Field selection and editing
+        function selectField(fieldId) {
+            // Remove previous selection
+            document.querySelectorAll('.form-field').forEach(field => {
+                field.classList.remove('field-selected');
+            });
+            
+            // Add selection to current field
+            const fieldElement = document.querySelector(`[data-field-id="${fieldId}"]`);
+            fieldElement.classList.add('field-selected');
+            
+            selectedField = formFields.find(f => f.id === fieldId);
+            showFieldProperties(selectedField);
+        }
+
+        // Show field properties
+        function showFieldProperties(field) {
+            const propertiesContainer = document.getElementById('field-properties');
+            
+            let optionsHtml = '';
+            if (field.type === 'select' || field.type === 'radio' || field.type === 'checkbox') {
+                optionsHtml = `
+                    <div class="mt-3">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Options</label>
+                        <div class="space-y-2">
+                            ${field.options.map((opt, index) => `
+                                <div class="flex space-x-2">
+                                    <input type="text" value="${opt}" onchange="updateFieldOption('${field.id}', ${index}, this.value)" 
+                                           class="flex-1 px-2 py-1 border border-gray-300 rounded text-sm">
+                                    <button onclick="removeFieldOption('${field.id}', ${index})" class="text-red-600 hover:text-red-800">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                            <button onclick="addFieldOption('${field.id}')" class="text-blue-600 hover:text-blue-800 text-sm">
+                                <i class="fas fa-plus mr-1"></i>Add Option
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            propertiesContainer.innerHTML = `
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Field Label</label>
+                        <input type="text" value="${field.label}" onchange="updateFieldProperty('${field.id}', 'label', this.value)" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Placeholder</label>
+                        <input type="text" value="${field.placeholder}" onchange="updateFieldProperty('${field.id}', 'placeholder', this.value)" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
+                    </div>
+                    <div>
+                        <label class="flex items-center">
+                            <input type="checkbox" ${field.required ? 'checked' : ''} onchange="updateFieldProperty('${field.id}', 'required', this.checked)" 
+                                   class="mr-2">
+                            <span class="text-sm font-medium text-gray-700">Required Field</span>
+                        </label>
+                    </div>
+                    ${optionsHtml}
+                </div>
+            `;
+        }
+
+        // Update field property
+        function updateFieldProperty(fieldId, property, value) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field) {
+                field[property] = value;
+                refreshField(fieldId);
+            }
+        }
+
+        // Update field option
+        function updateFieldOption(fieldId, optionIndex, value) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field && field.options) {
+                field.options[optionIndex] = value;
+                refreshField(fieldId);
+            }
+        }
+
+        // Add field option
+        function addFieldOption(fieldId) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field && field.options) {
+                field.options.push(`Option ${field.options.length + 1}`);
+                showFieldProperties(field);
+                refreshField(fieldId);
+            }
+        }
+
+        // Remove field option
+        function removeFieldOption(fieldId, optionIndex) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field && field.options && field.options.length > 1) {
+                field.options.splice(optionIndex, 1);
+                showFieldProperties(field);
+                refreshField(fieldId);
+            }
+        }
+
+        // Refresh field display
+        function refreshField(fieldId) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field) {
+                const fieldElement = document.querySelector(`[data-field-id="${fieldId}"]`);
+                if (fieldElement) {
+                    fieldElement.innerHTML = createFieldHtml(field);
+                }
+            }
+        }
+
+        // Delete field
+        function deleteField(fieldId) {
+            if (confirm('Are you sure you want to delete this field?')) {
+                formFields = formFields.filter(f => f.id !== fieldId);
+                const fieldElement = document.querySelector(`[data-field-id="${fieldId}"]`);
+                fieldElement.remove();
+                updateEmptyState();
+                
+                if (selectedField && selectedField.id === fieldId) {
+                    selectedField = null;
+                    document.getElementById('field-properties').innerHTML = '<p class="text-gray-500 text-sm">Select a field to edit its properties</p>';
+                }
+            }
+        }
+
+        // Duplicate field
+        function duplicateField(fieldId) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field) {
+                const newField = {
+                    ...field,
+                    id: `field_${fieldIdCounter++}`,
+                    label: field.label + ' (Copy)'
+                };
+                formFields.push(newField);
+                renderFormField(newField);
+            }
+        }
+
+        // Edit field (open modal)
+        function editField(fieldId) {
+            const field = formFields.find(f => f.id === fieldId);
+            if (field) {
+                selectedField = field;
+                openFieldModal(field);
+            }
+        }
+
+        // Show/hide field actions
+        function showFieldActions(fieldId) {
+            const actions = document.getElementById(`actions-${fieldId}`);
+            if (actions) {
+                actions.classList.remove('opacity-0');
+                actions.classList.add('opacity-100');
+            }
+        }
+
+        function hideFieldActions(fieldId) {
+            const actions = document.getElementById(`actions-${fieldId}`);
+            if (actions) {
+                actions.classList.remove('opacity-100');
+                actions.classList.add('opacity-0');
+            }
+        }
+
+        // Update empty state
+        function updateEmptyState() {
+            const emptyState = document.getElementById('empty-state');
+            if (formFields.length === 0 && emptyState) {
+                document.getElementById('form-fields').innerHTML = `
+                    <div class="text-center text-gray-400 py-8" id="empty-state">
+                        <i class="fas fa-hand-pointer text-4xl mb-3"></i>
+                        <p>Drag fields here to start building your form</p>
+                    </div>
+                `;
+            }
+        }
+
+        // PDF Upload functionality
+        function initializePdfUpload() {
+            const uploadArea = document.getElementById('pdf-upload-area');
+            const pdfInput = document.getElementById('pdf-input');
+
+            uploadArea.addEventListener('click', () => pdfInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('opacity-75');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('opacity-75');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('opacity-75');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0 && files[0].type === 'application/pdf') {
+                    handlePdfUpload(files[0]);
+                }
+            });
+
+            pdfInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handlePdfUpload(e.target.files[0]);
+                }
+            });
+        }
+
+        // Handle PDF upload
+        function handlePdfUpload(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pdfTemplate = {
+                    name: file.name,
+                    data: e.target.result,
+                    fields: extractPdfFields() // Mock PDF field extraction
+                };
+                
+                showPdfInfo(file.name);
+                showPdfPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Show PDF info
+        function showPdfInfo(filename) {
+            document.getElementById('pdf-info').classList.remove('hidden');
+            document.getElementById('pdf-filename').textContent = filename;
+        }
+
+        // Show PDF preview
+        function showPdfPreview() {
+            const previewContainer = document.getElementById('pdf-preview');
+            previewContainer.innerHTML = `
+                <div class="w-full">
+                    <iframe src="${pdfTemplate.data}" class="w-full h-96 rounded-lg border"></iframe>
+                    <div class="mt-4 p-4 bg-yellow-50 rounded-lg">
+                        <h4 class="font-medium text-yellow-800 mb-2">Detected PDF Fields:</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${pdfTemplate.fields.map(field => `
+                                <span class="pdf-field">${field}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Mock PDF field extraction
+        function extractPdfFields() {
+            return ['name', 'email', 'phone', 'address', 'date', 'signature'];
+        }
+
+        // Remove PDF
+        function removePdf() {
+            pdfTemplate = null;
+            document.getElementById('pdf-info').classList.add('hidden');
+            document.getElementById('pdf-preview').innerHTML = `
+                <div class="text-center text-gray-400">
+                    <i class="fas fa-file-pdf text-6xl mb-3"></i>
+                    <p>PDF preview will appear here</p>
+                    <p class="text-sm">Upload a PDF template to see preview</p>
+                </div>
+            `;
+        }
+
+        // Update mapping fields
+        function updateMappingFields() {
+            // Update form fields
+            const formFieldsContainer = document.getElementById('mapping-form-fields');
+            if (formFields.length > 0) {
+                formFieldsContainer.innerHTML = formFields.map(field => `
+                    <div class="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <span class="font-medium">${field.label}</span>
+                            <span class="text-sm text-gray-500">${field.type}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                formFieldsContainer.innerHTML = '<p class="text-gray-500 text-sm">Build your form first to see fields here</p>';
+            }
+
+            // Update PDF fields
+            const pdfFieldsContainer = document.getElementById('mapping-pdf-fields');
+            if (pdfTemplate && pdfTemplate.fields.length > 0) {
+                pdfFieldsContainer.innerHTML = pdfTemplate.fields.map(field => `
+                    <div class="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                        <div class="flex items-center justify-between">
+                            <span class="font-medium">${field}</span>
+                            <select class="text-sm border border-gray-300 rounded px-2 py-1" onchange="updateMapping('${field}', this.value)">
+                                <option value="">Select form field</option>
+                                ${formFields.map(f => `
+                                    <option value="${f.id}" ${fieldMappings[field] === f.id ? 'selected' : ''}>${f.label}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                pdfFieldsContainer.innerHTML = '<p class="text-gray-500 text-sm">Upload PDF template to see fields here</p>';
+            }
+        }
+
+        // Update field mapping
+        function updateMapping(pdfField, formFieldId) {
+            if (formFieldId) {
+                fieldMappings[pdfField] = formFieldId;
+            } else {
+                delete fieldMappings[pdfField];
+            }
+        }
+
+        // Auto map fields
+        function autoMapFields() {
+            if (!pdfTemplate || formFields.length === 0) return;
+
+            formFields.forEach(formField => {
+                const fieldLabel = formField.label.toLowerCase();
+                pdfTemplate.fields.forEach(pdfField => {
+                    if (pdfField.toLowerCase().includes(fieldLabel) || fieldLabel.includes(pdfField.toLowerCase())) {
+                        fieldMappings[pdfField] = formField.id;
+                    }
+                });
+            });
+
+            updateMappingFields();
+            alert('Auto-mapping completed! Review the mappings and save.');
+        }
+
+        // Save mappings
+        function saveMappings() {
+            // Here you would send the mappings to the server
+            console.log('Saving field mappings:', fieldMappings);
+            alert('Field mappings saved successfully!');
+        }
+
+        // Visual Field Mapping Functions
+        
+        // Update visual field palette
+        function updateVisualFieldPalette() {
+            const palette = document.getElementById('visual-field-palette');
+            if (formFields.length > 0) {
+                palette.innerHTML = formFields.map(field => `
+                    <div class="field-palette-item bg-blue-50 border border-blue-200 rounded-lg p-3 text-center" 
+                         draggable="true" data-field-id="${field.id}" data-field-label="${field.label}">
+                        <i class="fas fa-font text-blue-600 mb-1"></i>
+                        <p class="text-sm font-medium">${field.label}</p>
+                        <p class="text-xs text-gray-500">${field.type}</p>
+                    </div>
+                `).join('');
+                
+                // Add drag event listeners to palette items
+                palette.querySelectorAll('.field-palette-item').forEach(item => {
+                    item.addEventListener('dragstart', handleVisualFieldDragStart);
+                    item.addEventListener('dragend', handleVisualFieldDragEnd);
+                });
+            } else {
+                palette.innerHTML = '<p class="text-gray-500 text-sm">Build form first to see fields</p>';
+            }
+        }
+        
+        // Handle visual field drag start
+        function handleVisualFieldDragStart(e) {
+            currentDraggingField = {
+                id: e.target.dataset.fieldId,
+                label: e.target.dataset.fieldLabel
+            };
+            e.target.style.opacity = '0.5';
+        }
+        
+        // Handle visual field drag end
+        function handleVisualFieldDragEnd(e) {
+            e.target.style.opacity = '1';
+            currentDraggingField = null;
+        }
+        
+        // Update PDF canvas
+        function updatePdfCanvas() {
+            const canvas = document.getElementById('pdf-canvas-container');
+            if (pdfTemplate) {
+                canvas.innerHTML = `
+                    <div class="relative">
+                        <img src="${pdfTemplate.data}" alt="PDF Template" class="max-w-full" id="pdf-image">
+                        <div id="field-overlays"></div>
+                    </div>
+                `;
+                
+                // Setup drop zone for the canvas
+                const pdfImage = document.getElementById('pdf-image');
+                pdfImage.addEventListener('dragover', handleCanvasDragOver);
+                pdfImage.addEventListener('drop', handleCanvasDrop);
+                pdfImage.addEventListener('dragleave', handleCanvasDragLeave);
+                
+                // Load existing field positions
+                loadFieldOverlays();
+            } else {
+                canvas.innerHTML = `
+                    <div class="text-center text-gray-400 py-16">
+                        <i class="fas fa-file-pdf text-6xl mb-3"></i>
+                        <p class="text-lg">Upload a PDF template to start visual mapping</p>
+                        <p class="text-sm">Then drag form fields onto the PDF to position them</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Handle canvas drag over
+        function handleCanvasDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drop-highlight');
+        }
+        
+        // Handle canvas drag leave
+        function handleCanvasDragLeave(e) {
+            e.currentTarget.classList.remove('drop-highlight');
+        }
+        
+        // Handle canvas drop
+        function handleCanvasDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drop-highlight');
+            
+            if (!currentDraggingField) return;
+            
+            const pdfImage = document.getElementById('pdf-image');
+            const rect = pdfImage.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Add field overlay at the dropped position
+            addFieldOverlay(currentDraggingField.id, currentDraggingField.label, x, y);
+        }
+        
+        // Add field overlay
+        function addFieldOverlay(fieldId, fieldLabel, x, y) {
+            const overlaysContainer = document.getElementById('field-overlays');
+            const overlayId = `overlay-${fieldId}`;
+            
+            // Remove existing overlay if present
+            const existingOverlay = document.getElementById(overlayId);
+            if (existingOverlay) {
+                existingOverlay.remove();
+            }
+            
+            const overlay = document.createElement('div');
+            overlay.id = overlayId;
+            overlay.className = 'pdf-field-overlay';
+            overlay.style.left = `${x - 40}px`; // Center the overlay
+            overlay.style.top = `${y - 15}px`;
+            overlay.style.width = '80px';
+            overlay.style.height = '30px';
+            overlay.innerHTML = `
+                <span class="truncate">${fieldLabel}</span>
+                <div class="resize-handle se"></div>
+            `;
+            
+            // Add drag functionality to move overlay
+            overlay.addEventListener('mousedown', (e) => startOverlayDrag(e, overlayId, fieldId));
+            
+            // Add resize functionality
+            const resizeHandle = overlay.querySelector('.resize-handle');
+            resizeHandle.addEventListener('mousedown', (e) => startOverlayResize(e, overlayId, fieldId));
+            
+            // Add click to select
+            overlay.addEventListener('click', () => selectOverlay(overlayId));
+            
+            overlaysContainer.appendChild(overlay);
+            
+            // Save position
+            visualFieldPositions[fieldId] = {
+                x: x - 40,
+                y: y - 15,
+                width: 80,
+                height: 30
+            };
+        }
+        
+        // Start overlay drag
+        function startOverlayDrag(e, overlayId, fieldId) {
+            if (e.target.classList.contains('resize-handle')) return;
+            
+            e.preventDefault();
+            currentDraggingOverlay = {
+                element: document.getElementById(overlayId),
+                fieldId: fieldId,
+                offsetX: e.clientX - e.target.offsetLeft,
+                offsetY: e.clientY - e.target.offsetTop
+            };
+            
+            e.target.classList.add('dragging');
+            
+            document.addEventListener('mousemove', handleOverlayDrag);
+            document.addEventListener('mouseup', stopOverlayDrag);
+        }
+        
+        // Handle overlay drag
+        function handleOverlayDrag(e) {
+            if (!currentDraggingOverlay) return;
+            
+            const pdfImage = document.getElementById('pdf-image');
+            const rect = pdfImage.getBoundingClientRect();
+            
+            let newX = e.clientX - rect.left - currentDraggingOverlay.offsetX;
+            let newY = e.clientY - rect.top - currentDraggingOverlay.offsetY;
+            
+            // Constrain to image bounds
+            newX = Math.max(0, Math.min(newX, rect.width - currentDraggingOverlay.element.offsetWidth));
+            newY = Math.max(0, Math.min(newY, rect.height - currentDraggingOverlay.element.offsetHeight));
+            
+            currentDraggingOverlay.element.style.left = `${newX}px`;
+            currentDraggingOverlay.element.style.top = `${newY}px`;
+            
+            // Update position
+            visualFieldPositions[currentDraggingOverlay.fieldId].x = newX;
+            visualFieldPositions[currentDraggingOverlay.fieldId].y = newY;
+        }
+        
+        // Stop overlay drag
+        function stopOverlayDrag(e) {
+            if (currentDraggingOverlay) {
+                currentDraggingOverlay.element.classList.remove('dragging');
+                currentDraggingOverlay = null;
+            }
+            
+            document.removeEventListener('mousemove', handleOverlayDrag);
+            document.removeEventListener('mouseup', stopOverlayDrag);
+        }
+        
+        // Start overlay resize
+        function startOverlayResize(e, overlayId, fieldId) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const overlay = document.getElementById(overlayId);
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startWidth = overlay.offsetWidth;
+            const startHeight = overlay.offsetHeight;
+            
+            function handleResize(e) {
+                const newWidth = startWidth + (e.clientX - startX);
+                const newHeight = startHeight + (e.clientY - startY);
+                
+                overlay.style.width = `${Math.max(60, newWidth)}px`;
+                overlay.style.height = `${Math.max(20, newHeight)}px`;
+                
+                // Update size in positions
+                visualFieldPositions[fieldId].width = Math.max(60, newWidth);
+                visualFieldPositions[fieldId].height = Math.max(20, newHeight);
+            }
+            
+            function stopResize() {
+                document.removeEventListener('mousemove', handleResize);
+                document.removeEventListener('mouseup', stopResize);
+            }
+            
+            document.addEventListener('mousemove', handleResize);
+            document.addEventListener('mouseup', stopResize);
+        }
+        
+        // Select overlay
+        function selectOverlay(overlayId) {
+            // Remove previous selection
+            document.querySelectorAll('.pdf-field-overlay').forEach(overlay => {
+                overlay.style.borderColor = '#3b82f6';
+                overlay.style.background = 'rgba(59, 130, 246, 0.1)';
+            });
+            
+            // Highlight selected overlay
+            const overlay = document.getElementById(overlayId);
+            overlay.style.borderColor = '#dc2626';
+            overlay.style.background = 'rgba(220, 38, 38, 0.1)';
+            
+            selectedOverlay = overlayId;
+        }
+        
+        // Load field overlays
+        function loadFieldOverlays() {
+            const overlaysContainer = document.getElementById('field-overlays');
+            overlaysContainer.innerHTML = '';
+            
+            Object.entries(visualFieldPositions).forEach(([fieldId, position]) => {
+                const field = formFields.find(f => f.id === fieldId);
+                if (field) {
+                    const overlay = document.createElement('div');
+                    overlay.id = `overlay-${fieldId}`;
+                    overlay.className = 'pdf-field-overlay';
+                    overlay.style.left = `${position.x}px`;
+                    overlay.style.top = `${position.y}px`;
+                    overlay.style.width = `${position.width}px`;
+                    overlay.style.height = `${position.height}px`;
+                    overlay.innerHTML = `
+                        <span class="truncate">${field.label}</span>
+                        <div class="resize-handle se"></div>
+                    `;
+                    
+                    // Add event listeners
+                    overlay.addEventListener('mousedown', (e) => startOverlayDrag(e, overlay.id, fieldId));
+                    const resizeHandle = overlay.querySelector('.resize-handle');
+                    resizeHandle.addEventListener('mousedown', (e) => startOverlayResize(e, overlay.id, fieldId));
+                    overlay.addEventListener('click', () => selectOverlay(overlay.id));
+                    
+                    overlaysContainer.appendChild(overlay);
+                }
+            });
+        }
+        
+        // Clear visual mappings
+        function clearVisualMappings() {
+            if (confirm('Are you sure you want to clear all field positions?')) {
+                visualFieldPositions = {};
+                loadFieldOverlays();
+            }
+        }
+        
+        // Save visual mappings
+        function saveVisualMappings() {
+            console.log('Saving visual field positions:', visualFieldPositions);
+            
+            // Convert to field mappings format
+            Object.entries(visualFieldPositions).forEach(([fieldId, position]) => {
+                const field = formFields.find(f => f.id === fieldId);
+                if (field) {
+                    // Create a mapping entry for this field with position data
+                    fieldMappings[field.label.toLowerCase().replace(/\s+/g, '_')] = {
+                        formFieldId: fieldId,
+                        x: position.x,
+                        y: position.y,
+                        width: position.width,
+                        height: position.height
+                    };
+                }
+            });
+            
+            alert('Field positions saved successfully! These positions will be used when generating PDF.');
+        }
+
+        // Save form
+        async function saveForm() {
+            const formData = {
+                title: document.getElementById('form-title').value || 'Untitled Form',
+                description: document.getElementById('form-description').value,
+                fields: formFields,
+                pdf_template: pdfTemplate ? {
+                    filename: pdfTemplate.name,
+                    pdf_data: pdfTemplate.data,
+                    field_mappings: Object.entries(fieldMappings).map(([pdfField, mappingData]) => ({
+                        form_field_id: typeof mappingData === 'object' ? mappingData.formFieldId : mappingData,
+                        pdf_field_name: pdfField,
+                        pdf_field_type: 'text',
+                        x: typeof mappingData === 'object' ? mappingData.x : 0,
+                        y: typeof mappingData === 'object' ? mappingData.y : 0,
+                        width: typeof mappingData === 'object' ? mappingData.width : 100,
+                        height: typeof mappingData === 'object' ? mappingData.height : 20
+                    })),
+                    visual_field_positions: visualFieldPositions
+                } : null
+            };
+            
+            try {
+                const response = await fetch('/api/pdf-forms', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('PDF Form saved successfully!');
+                    console.log('Saved form:', result);
+                } else {
+                    alert('Error saving form');
+                }
+            } catch (error) {
+                console.error('Error saving form:', error);
+                alert('Error saving form');
+            }
+        }
+
+        // Preview form
+        function previewForm() {
+            const formData = {
+                title: document.getElementById('form-title').value || 'Untitled Form',
+                description: document.getElementById('form-description').value,
+                fields: formFields
+            };
+            
+            // Store form data for preview
+            localStorage.setItem('previewForm', JSON.stringify(formData));
+            window.open('/preview', '_blank');
+        }
+
+        // Modal functions
+        function openFieldModal(field) {
+            const modal = document.getElementById('field-modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalContent.innerHTML = `
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Field Label</label>
+                    <input type="text" id="modal-label" value="${field.label}" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Placeholder</label>
+                    <input type="text" id="modal-placeholder" value="${field.placeholder}" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label class="flex items-center">
+                        <input type="checkbox" id="modal-required" ${field.required ? 'checked' : ''} class="mr-2">
+                        <span class="text-sm font-medium text-gray-700">Required Field</span>
+                    </label>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeFieldModal() {
+            document.getElementById('field-modal').classList.add('hidden');
+        }
+
+        function saveFieldProperties() {
+            if (selectedField) {
+                selectedField.label = document.getElementById('modal-label').value;
+                selectedField.placeholder = document.getElementById('modal-placeholder').value;
+                selectedField.required = document.getElementById('modal-required').checked;
+                
+                refreshField(selectedField.id);
+                showFieldProperties(selectedField);
+                closeFieldModal();
+            }
+        }
+    </script>
+</body>
+</html>

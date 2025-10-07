@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick PDF Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">🔍 Quick Test: Find PDF Settings</h1>
+        
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-lg font-semibold mb-4">Follow These Exact Steps:</h2>
+            
+            <div class="space-y-4">
+                <div class="flex items-center space-x-3">
+                    <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">1</span>
+                    <div>
+                        <strong>Open this link:</strong>
+                        <a href="http://localhost:3000" target="_blank" class="text-blue-600 underline ml-2">http://localhost:3000</a>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">2</span>
+                    <div>
+                        <strong>Register a new account:</strong>
+                        <p class="text-sm text-gray-600">Use any email/password (e.g., test@test.com / password123)</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">3</span>
+                    <div>
+                        <strong>Create a form:</strong>
+                        <p class="text-sm text-gray-600">Click "Create Form" button, add some fields, save it</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <span class="bg-blue-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">4</span>
+                    <div>
+                        <strong>View your form:</strong>
+                        <p class="text-sm text-gray-600">Go back to dashboard, click the green "View" button</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <span class="bg-green-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold">✓</span>
+                    <div>
+                        <strong>LOOK FOR THE TABS!</strong>
+                        <p class="text-sm text-gray-600">You should see: [Form] [Submissions] [PDF Settings]</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-6">
+            <h3 class="text-lg font-semibold text-yellow-800 mb-3">⚠️ Important Notes:</h3>
+            <ul class="space-y-2 text-sm">
+                <li>• The PDF tab <strong>only appears when you're logged in</strong></li>
+                <li>• You must be viewing a specific form (not just the dashboard)</li>
+                <li>• The tab is next to "Submissions" - look for the 📄 icon</li>
+                <li>• If you don't see it, try refreshing the page</li>
+            </ul>
+        </div>
+
+        <div class="mt-6 bg-green-50 border-2 border-green-300 rounded-lg p-6">
+            <h3 class="text-lg font-semibold text-green-800 mb-3">🎯 What You Should See:</h3>
+            <div class="bg-white rounded border p-3">
+                <div class="flex space-x-1">
+                    <button class="px-3 py-1 border-b-2 border-blue-500 text-blue-600 text-sm">
+                        <i class="fas fa-wpforms mr-1"></i>Form
+                    </button>
+                    <button class="px-3 py-1 border-b-2 border-gray-300 text-gray-500 text-sm">
+                        <i class="fas fa-chart-bar mr-1"></i>Submissions
+                    </button>
+                    <button class="px-3 py-1 border-b-2 border-red-500 text-red-600 text-sm animate-pulse">
+                        <i class="fas fa-file-pdf mr-1"></i>PDF Settings ← CLICK THIS!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6 text-center">
+            <button onclick="window.open('http://localhost:3000', '_blank')" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700">
+                🚀 Open Form Builder Now
+            </button>
+        </div>
+    </div>
+</body>
+</html>
